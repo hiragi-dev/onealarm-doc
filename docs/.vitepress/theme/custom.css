@@ -165,3 +165,22 @@
     max-width: 180px;
   }
 }
+
+/*
+ * パソコンのブラウザで撮ったスクリーンショット。
+ * 枠と角丸だけ付けて本文幅いっぱいに置く。BrowserShot.vue から使う。
+ */
+.browser-shot {
+  margin: 1.75rem auto;
+  width: 100%;
+  max-width: 720px;
+}
+
+.browser-shot img {
+  display: block;
+  width: 100%;
+  margin: 0;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}

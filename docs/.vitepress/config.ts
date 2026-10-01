@@ -15,7 +15,10 @@ export default defineConfig({
   // 開発中は画像の差し替えが頻繁に起きるため、リンク切れをビルドで落とす
   ignoreDeadLinks: false,
 
-  head: [['meta', { name: 'theme-color', content: '#0a0a0c' }]],
+  head: [
+    ['meta', { name: 'theme-color', content: '#ffffff' }],
+    ['link', { rel: 'icon', type: 'image/png', href: '/onealarm-doc/docs/icon.png' }],
+  ],
 
   themeConfig: {
     // 利用者向けの読み物なので、トップナビは増やさずサイドバー1本で辿らせる

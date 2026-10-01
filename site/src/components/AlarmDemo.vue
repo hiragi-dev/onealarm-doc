@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PhoneFrame from './PhoneFrame.vue'
 import DeviceMock from './DeviceMock.vue'
+import WalkPopup from './WalkPopup.vue'
 
 const base = import.meta.env.BASE_URL
 const img = (name: string) => `${base}images/${name}`
@@ -12,7 +13,7 @@ const walking = ref(false)
 const cable = ref<'plugged' | 'unplugged'>('plugged')
 const phone = ref<'on' | 'off'>('on')
 const shake = ref(false)
-const soundOn = ref(true)
+const soundOn = ref(false)
 const logMessage = ref('')
 
 // 押したことのある操作を覚えておく
@@ -23,6 +24,21 @@ function markPressed(key: string) {
 const allPressed = computed(() =>
   ['power', 'cable', 'phone', 'stop'].every((k) => pressed.value[k]),
 )
+
+const labels: Record<string, string> = {
+  power: '電源ボタンを押す',
+  cable: 'ケーブルを抜く',
+  phone: 'スマホの電源を切る',
+  stop: '停止ボタンを探す',
+}
+const remaining = computed(() =>
+  Object.keys(labels)
+    .filter((k) => !pressed.value[k])
+    .map((k) => labels[k]),
+)
+
+const showWalk = ref(false)
+const notice = ref(false)
 
 
 
@@ -95,6 +111,12 @@ function hitStop() {
 
 function walk() {
   if (walking.value) return
+  // ほかの操作を試していないうちは、選択肢があることを知らせる
+  if (!allPressed.value) {
+    notice.value = true
+    return
+  }
+  showWalk.value = true
   walking.value = true
   clearExplain()
   logMessage.value = '登録した停止地点へ向かっています。'
@@ -104,7 +126,7 @@ function walk() {
     stopped.value = true
     stopBeeping()
     logMessage.value = '停止地点に到達しました。何も操作しなくても音が止まりました。'
-  }, 1600)
+  }, 3400)
 }
 
 function reset() {
@@ -116,6 +138,8 @@ function reset() {
   shake.value = false
   logMessage.value = ''
   pressed.value = {}
+  showWalk.value = false
+  notice.value = false
   clearExplain()
   stopBeeping()
 }
@@ -202,13 +226,26 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('resize', computeLines)
   window.removeEventListener('load', computeLines)
+  cancelAnimationFrame(lineRaf)
   ro?.disconnect()
   window.clearTimeout(toastTimer)
   stopBeeping()
   void ctx?.close()
 })
 
-watch(ringing, () => nextTick(computeLines))
+// 機器とスマホがふわふわ動くので、線は毎フレーム引き直す
+let lineRaf = 0
+function lineLoop() {
+  computeLines()
+  if (ringing.value) lineRaf = requestAnimationFrame(lineLoop)
+}
+watch(ringing, (on) => {
+  cancelAnimationFrame(lineRaf)
+  nextTick(() => {
+    computeLines()
+    if (on) lineRaf = requestAnimationFrame(lineLoop)
+  })
+})
 
 /* ---------- 音 ---------- */
 
@@ -267,21 +304,24 @@ watch(soundOn, (on) => {
         </p>
       </div>
 
-      <div ref="stageRef" class="demo__stage" :class="{ 'is-ringing': ringing }">
+      <div ref="stageRef" class="demo__stage">
         <div class="demo__startbar">
-          <button v-if="!ringing && !stopped" class="demo__start" type="button" @click="start">
+          <button v-if="ringing" class="demo__start demo__start--stop" type="button" @click="reset">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+              <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
+            </svg>
+            最初に戻す
+          </button>
+          <button v-else class="demo__start" type="button" @click="start">
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
               <path d="M8 5v14l11-7z" fill="currentColor" />
             </svg>
             アラームを鳴らしてみる
           </button>
-          <span v-else-if="ringing" class="demo__state demo__state--ring">鳴動中</span>
-          <span v-else class="demo__state demo__state--ok">停止しました</span>
         </div>
 
         <div class="demo__device">
           <DeviceMock :state="deviceState" :cable="cable" :shake="shake" />
-          <span class="demo__device-label">M5StickS3</span>
 
           <template v-if="ringing">
             <button
@@ -315,7 +355,6 @@ watch(soundOn, (on) => {
 
         <div class="demo__phone">
           <PhoneFrame :src="phoneSrc" alt="アプリの画面" :off="phone === 'off'" />
-          <span class="demo__phone-label">スマホ</span>
 
           <template v-if="ringing">
             <button
@@ -365,18 +404,33 @@ watch(soundOn, (on) => {
           </div>
         </Transition>
 
-        <!-- すべての操作を試したら、唯一の止め方が出てくる -->
-        <Transition name="walk">
-          <button
-            v-if="ringing && allPressed"
-            class="demo__walk button button--primary"
-            type="button"
-            :disabled="walking"
-            @click="walk"
-          >
-            {{ walking ? '移動中…' : '停止地点まで歩く' }}
-          </button>
-        </Transition>
+        <!-- 唯一の止め方。未試行の操作があると、その旨を知らせる -->
+        <button
+          v-if="ringing"
+          class="demo__walk button"
+          :class="allPressed ? 'button--primary' : 'is-locked'"
+          type="button"
+          @click="walk"
+        >
+          {{ walking ? '移動中…' : '停止地点まで歩く' }}
+        </button>
+
+        <WalkPopup v-if="showWalk" @close="showWalk = false" />
+
+        <div v-if="notice" class="demo__notice" role="dialog" aria-modal="true">
+          <div class="demo__notice-card">
+            <h3 class="demo__notice-title">まだ試していない操作があります</h3>
+            <p class="demo__notice-body">
+              次の操作も試してみてください。どれを試しても、アラームは止まりません。
+            </p>
+            <ul class="demo__notice-list">
+              <li v-for="r in remaining" :key="r">{{ r }}</li>
+            </ul>
+            <button class="button button--ghost" type="button" @click="notice = false">
+              閉じる
+            </button>
+          </div>
+        </div>
       </div>
 
       <p class="demo__log" role="status" aria-live="polite">
@@ -443,21 +497,6 @@ watch(soundOn, (on) => {
     20px 20px,
     100px 100px,
     100px 100px;
-  transition: box-shadow 0.4s ease;
-}
-
-.demo__stage.is-ringing {
-  animation: stage-alarm 1s ease-in-out infinite;
-}
-
-@keyframes stage-alarm {
-  0%,
-  100% {
-    box-shadow: inset 0 0 0 rgba(255, 75, 62, 0);
-  }
-  50% {
-    box-shadow: inset 0 0 90px rgba(255, 75, 62, 0.22);
-  }
 }
 
 /* 左上の開始コントロール */
@@ -489,45 +528,55 @@ watch(soundOn, (on) => {
   color: #04140a;
 }
 
-.demo__state {
-  display: inline-flex;
-  align-items: center;
-  padding: 8px 16px;
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.demo__state--ring {
-  background: rgba(255, 75, 62, 0.16);
+/* 鳴動中は停止アイコンで初期状態に戻せる */
+.demo__start--stop {
+  border-color: var(--alarm);
+  background: rgba(220, 59, 48, 0.12);
   color: var(--alarm);
 }
 
-.demo__state--ok {
-  background: rgba(47, 191, 99, 0.16);
-  color: var(--green);
+.demo__start--stop:hover {
+  background: var(--alarm);
+  color: #fff;
 }
 
+/* 浮遊アニメの transform でスタッキングコンテキストができるため、
+   接続線（z-index:1）より上にして、線がボタンより手前に出ないようにする */
 .demo__device,
 .demo__phone {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 14px;
+  /* 浮いているように、ゆっくり上下させる */
+  animation: floaty 5s ease-in-out infinite;
+}
+
+.demo__phone {
+  animation-delay: 0.9s;
+}
+
+@keyframes floaty {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo__device,
+  .demo__phone {
+    animation: none;
+  }
 }
 
 .demo__phone {
   width: 180px;
-}
-
-.demo__device-label,
-.demo__phone-label {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-muted);
 }
 
 /* 各パーツに紐づく操作ボタン */
@@ -750,6 +799,70 @@ watch(soundOn, (on) => {
   opacity: 0.45;
   cursor: not-allowed;
   transform: none;
+}
+
+/* 中央寄せを保つ。共通の hover/disabled の transform に上書きされないようにする */
+.demo__walk,
+.demo__walk:hover,
+.demo__walk:disabled {
+  transform: translateX(-50%);
+}
+
+/* 未試行の操作があるときは、押せるが止まれないことが分かる見た目にする */
+.demo__walk.is-locked {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.demo__walk.is-locked:hover {
+  border-color: var(--alarm);
+  color: var(--alarm);
+}
+
+/* 未試行を知らせるダイアログ */
+.demo__notice {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  border-radius: 24px;
+  background: rgba(11, 12, 15, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+.demo__notice-card {
+  width: min(440px, 100%);
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.demo__notice-title {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--alarm);
+}
+
+.demo__notice-body {
+  margin: 8px 0 14px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.demo__notice-list {
+  margin: 0 0 18px;
+  padding-left: 1.2em;
+  font-size: 14px;
+}
+
+.demo__notice-list li {
+  margin-bottom: 4px;
 }
 
 @media (max-width: 980px) {

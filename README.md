@@ -78,6 +78,12 @@ npm run lp:preview    # ビルド結果（LP）を確認
 
 `<user>.github.io` として公開する場合は `base: '/'` にする。
 
+## 比較用プロトタイプ
+
+採用しなかった案を並べて見比べるページが `compare.html` と `nav.html` にある。
+開き方と、どの案を採った経緯かは [PROTOTYPES.md](PROTOTYPES.md) にまとめてある。
+どちらもビルドの入口に入れていないので、`dist/` には出ない。
+
 ## スクリーンショットの撮り直し
 
 `onealarm-app` で `npm run dev` を起動しておき、このリポジトリで次を実行する。

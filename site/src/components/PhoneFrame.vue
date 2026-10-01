@@ -40,8 +40,18 @@ onMounted(() => {
     <div class="phone__body">
       <div class="phone__screen" :style="{ background: props.off ? '#000' : barColor }">
         <div class="phone__island" />
-        <img v-if="!props.off" ref="img" :src="props.src" :alt="props.alt" @load="sample" />
-        <div v-else class="phone__black" />
+        <Transition name="shot">
+          <img
+            v-if="!props.off"
+            :key="props.src"
+            ref="img"
+            class="phone__img"
+            :src="props.src"
+            :alt="props.alt"
+            @load="sample"
+          />
+          <div v-else key="off" class="phone__black" />
+        </Transition>
         <div class="phone__home" />
       </div>
     </div>
@@ -67,7 +77,7 @@ onMounted(() => {
   box-shadow:
     0 0 0 0.44cqw #4a4a4e,
     0 0 0 1.18cqw #2a2a2c,
-    0 7.06cqw 14.12cqw rgba(0, 0, 0, 0.45);
+    0 9.5cqw 17cqw rgba(0, 0, 0, 0.5);
 }
 
 .phone__body::before,
@@ -112,12 +122,31 @@ onMounted(() => {
   background: #000;
 }
 
-.phone__screen img {
+.phone__img {
   display: block;
   width: 100%;
   margin: 0;
   border: 0;
   border-radius: 0;
+}
+
+/* 画面が切り替わるときはクロスフェードさせる */
+.shot-enter-active,
+.shot-leave-active {
+  transition: opacity 0.24s ease;
+}
+
+.shot-enter-from,
+.shot-leave-to {
+  opacity: 0;
+}
+
+/* 抜ける側を重ねて、高さが変わらないようにする */
+.shot-leave-active {
+  position: absolute;
+  top: 12.94cqw;
+  left: 0;
+  right: 0;
 }
 
 /* 電源オフの画面。画像と同じ比率を保って枠の高さを揃える */

@@ -30,7 +30,7 @@ function toggleTheme() {
   <header class="topbar">
     <div class="topbar__inner">
       <a class="brand" :href="base">
-        <span class="brand__dot" />
+        <img class="brand__icon" :src="`${base}icon.png`" alt="" width="24" height="24" />
         OneAlarm
       </a>
       <nav class="topbar__nav">

@@ -134,12 +134,10 @@ p {
   letter-spacing: -0.01em;
 }
 
-.brand__dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--alarm);
-  box-shadow: 0 0 0 4px rgba(220, 59, 48, 0.18);
+.brand__icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
 }
 
 .topbar__nav {
@@ -287,6 +285,17 @@ p {
 }
 
 .button--ghost:hover {
+  border-color: var(--blue);
+}
+
+/* 白いボタン（戻る用） */
+.button--white {
+  border-color: rgba(0, 0, 0, 0.12);
+  background: #ffffff;
+  color: #14171b;
+}
+
+.button--white:hover {
   border-color: var(--blue);
 }
 

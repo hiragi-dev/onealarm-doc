@@ -5,3 +5,4 @@ docs/.vitepress/cache/
 .DS_Store
 CLAUDE.local.md
 STYLE.local.md
+TODO.local.md

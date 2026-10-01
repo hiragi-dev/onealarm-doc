@@ -1,7 +1,7 @@
 <script setup lang="ts">
 defineProps<{
-  /** idle=待機 / ringing=鳴動中 / stopped=停止後 */
-  state: 'idle' | 'ringing' | 'stopped'
+  /** idle=待機 / ringing=鳴動中 / paused=一時停止 / stopped=停止後 */
+  state: 'idle' | 'ringing' | 'paused' | 'stopped'
   /** 給電ケーブルが挿さっているか */
   cable: 'plugged' | 'unplugged'
   /** 電源ボタンを押したときなどに本体を揺らす */
@@ -17,15 +17,22 @@ defineProps<{
 
     <div class="device__body">
       <div class="device__screen">
-        <template v-if="state === 'ringing'">
-          <span class="device__ringing">RINGING</span>
-          <span class="device__wave" />
-        </template>
-        <template v-else>
-          <span class="device__time">{{ state === 'stopped' ? '6:31' : '6:30' }}</span>
-          <span class="device__meta">WiFi:OK MQTT:OK</span>
-          <span class="device__meta device__meta--dim">alarms:1</span>
-        </template>
+        <Transition name="screen" mode="out-in">
+          <div :key="state" class="device__screen-inner">
+            <template v-if="state === 'ringing'">
+              <span class="device__ringing">RINGING</span>
+              <span class="device__wave" />
+            </template>
+            <template v-else-if="state === 'paused'">
+              <span class="device__paused">PAUSED</span>
+            </template>
+            <template v-else>
+              <span class="device__time">{{ state === 'stopped' ? '6:31' : '6:30' }}</span>
+              <span class="device__meta">WiFi:OK MQTT:OK</span>
+              <span class="device__meta device__meta--dim">alarms:1</span>
+            </template>
+          </div>
+        </Transition>
       </div>
       <span class="device__button" />
       <span class="device__port" />
@@ -71,21 +78,20 @@ defineProps<{
           <path d="M51 16 L69 16 L66 23 L54 23 Z" fill="#3a3f46" />
         </g>
       </svg>
-      <span class="device__cable-label">
-        {{ cable === 'unplugged' ? 'バッテリーで動作中' : '給電中' }}
-      </span>
     </div>
   </div>
 </template>
 
 <style scoped>
 .device {
+  container-type: inline-size;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   width: 128px;
-  filter: drop-shadow(0 22px 34px rgba(0, 0, 0, 0.5));
+  /* 浮いて見えるように、下に落ちる濃い影にする */
+  filter: drop-shadow(0 30px 26px rgba(0, 0, 0, 0.45));
 }
 
 .device__body {
@@ -94,11 +100,11 @@ defineProps<{
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 9.4cqw;
   width: 100%;
   aspect-ratio: 1 / 2;
-  padding: 14px 12px;
-  border-radius: 22px;
+  padding: 11cqw 9.4cqw;
+  border-radius: 17cqw;
   background: linear-gradient(160deg, #34383f, #23262b 60%, #1b1e22);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
@@ -114,30 +120,63 @@ defineProps<{
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3.1cqw;
   width: 100%;
   flex: 1;
-  padding: 10px;
-  border-radius: 12px;
+  padding: 7.8cqw;
+  border-radius: 9.4cqw;
   background: #05070a;
   overflow: hidden;
   text-align: center;
+  /* 状態が変わっても急に切り替わらないようにする */
+  transition: background-color 0.4s ease;
 }
 
 .device.is-ringing .device__screen {
   background: #3a0b08;
 }
 
+.device.is-paused .device__screen {
+  background: #241c07;
+}
+
+.device__paused {
+  font-family: var(--font-mono);
+  font-size: 11.7cqw;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #f5b041;
+  animation: device-blink 1.6s ease-in-out infinite;
+}
+
+.device__screen-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3.1cqw;
+}
+
+/* 画面の中身のフェード */
+.screen-enter-active,
+.screen-leave-active {
+  transition: opacity 0.22s ease;
+}
+
+.screen-enter-from,
+.screen-leave-to {
+  opacity: 0;
+}
+
 .device__time {
   font-family: var(--font-mono);
-  font-size: 22px;
+  font-size: 17.2cqw;
   color: #eef0f3;
   line-height: 1;
 }
 
 .device__meta {
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: 6.3cqw;
   color: #7fd08a;
 }
 
@@ -147,7 +186,7 @@ defineProps<{
 
 .device__ringing {
   font-family: var(--font-mono);
-  font-size: 16px;
+  font-size: 12.5cqw;
   font-weight: 700;
   letter-spacing: 0.06em;
   color: #ff6a5e;
@@ -155,16 +194,16 @@ defineProps<{
 }
 
 .device__wave {
-  width: 40px;
-  height: 2px;
-  margin-top: 4px;
+  width: 31cqw;
+  height: 1.6cqw;
+  margin-top: 3.1cqw;
   background: rgba(255, 106, 94, 0.5);
   animation: device-pulse 1s ease-in-out infinite;
 }
 
 .device__button {
   width: 58%;
-  height: 9px;
+  height: 7cqw;
   border-radius: 999px;
   background: var(--blue);
   box-shadow: 0 0 12px rgba(46, 155, 242, 0.5);
@@ -174,10 +213,10 @@ defineProps<{
 .device__port {
   position: absolute;
   left: 50%;
-  bottom: -6px;
-  width: 26px;
-  height: 8px;
-  border-radius: 3px;
+  bottom: -4.7cqw;
+  width: 20cqw;
+  height: 6.3cqw;
+  border-radius: 2.3cqw;
   background: #0b0c0f;
   transform: translateX(-50%);
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9);
@@ -203,22 +242,6 @@ defineProps<{
   visibility: hidden;
 }
 
-.device__cable-label {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  white-space: nowrap;
-  color: var(--text-muted);
-  transform: translateX(-50%);
-  transition: color 0.3s ease;
-}
-
-.device__cable.is-out .device__cable-label {
-  color: var(--alarm);
-}
-
 /* 鳴動中は画面とは別に、音の波紋を出す */
 .device__ripples {
   position: absolute;
@@ -232,9 +255,9 @@ defineProps<{
   position: absolute;
   left: 0;
   top: 0;
-  width: 130px;
-  height: 130px;
-  margin: -65px 0 0 -65px;
+  width: 101.5cqw;
+  height: 101.5cqw;
+  margin: -50.8cqw 0 0 -50.8cqw;
   border: 2px solid rgba(255, 75, 62, 0.55);
   border-radius: 50%;
   animation: device-ripple 2s ease-out infinite;

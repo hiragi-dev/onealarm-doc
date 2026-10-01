@@ -22,5 +22,10 @@ export default defineConfig({
   build: {
     outDir: fileURLToPath(new URL('../dist', import.meta.url)),
     emptyOutDir: true,
+    rollupOptions: {
+      // 入口は index.html だけ。compare.html（案の見比べ用）は dev でしか開かない。
+      // 既定でも index.html しか拾われないが、増やしたときに巻き込まないよう明示しておく。
+      input: fileURLToPath(new URL('./index.html', import.meta.url)),
+    },
   },
 })

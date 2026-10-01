@@ -3,6 +3,7 @@ import type { Theme } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
 import PhoneShot from './PhoneShot.vue'
 import DeviceShot from './DeviceShot.vue'
+import BrowserShot from './BrowserShot.vue'
 import Capability from './Capability.vue'
 import './custom.css'
 
@@ -30,6 +31,8 @@ export default {
     app.component('PhoneShot', PhoneShot)
     // 機器の写真は <DeviceShot src="/device/xxx.png" alt="..." /> で貼る
     app.component('DeviceShot', DeviceShot)
+    // パソコンのブラウザの画面は <BrowserShot src="/broker/xxx.png" alt="..." /> で貼る
+    app.component('BrowserShot', BrowserShot)
     // できることの説明は <Capability title="..." desc="..." src="..." alt="..." /> で並べる
     app.component('Capability', Capability)
   },
