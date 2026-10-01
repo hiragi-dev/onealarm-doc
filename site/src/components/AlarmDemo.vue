@@ -64,7 +64,7 @@ const phoneSrc = computed(() =>
 function start() {
   reset()
   ringing.value = true
-  logMessage.value = 'アラームが鳴り始めました。離れた部屋の機器が鳴っています。'
+  logMessage.value = 'アラームが鳴り始めました。ここからは、どう操作しても止まりません。'
   if (soundOn.value) startBeeping()
 }
 
@@ -96,7 +96,7 @@ function hitPhone() {
   logMessage.value = 'スマホの電源を切りました。'
   setExplain(
     'スマホの電源を切っても止まりません',
-    '音を鳴らしているのはスマホではなく、離れた場所に置いた機器です。スマホの電源を切っても、機器は鳴り続けます。',
+    '音を鳴らしているのはスマホではなく、別の機器です。スマホの電源を切っても、機器は鳴り続けます。',
   )
 }
 

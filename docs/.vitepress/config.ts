@@ -34,6 +34,7 @@ export default defineConfig({
         items: [
           { text: 'はじめに', link: '/' },
           { text: 'はじめかた', link: '/getting-started' },
+          { text: 'ブローカーの用意', link: '/broker' },
           { text: '画面の使い方', link: '/screens' },
           { text: '鳴動中の画面', link: '/ringing' },
           { text: 'よくある質問', link: '/faq' },
