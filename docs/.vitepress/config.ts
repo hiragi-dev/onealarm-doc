@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import { textInject } from './text-inject'
 
 export default defineConfig({
   lang: 'ja-JP',
@@ -14,6 +15,11 @@ export default defineConfig({
 
   // 開発中は画像の差し替えが頻繁に起きるため、リンク切れをビルドで落とす
   ignoreDeadLinks: false,
+
+  // 本文の文章は text/*.txt にあり、ビルド時に docs/*.md の @{キー} へ流し込む
+  vite: {
+    plugins: [textInject()],
+  },
 
   head: [
     ['meta', { name: 'theme-color', content: '#ffffff' }],
@@ -34,17 +40,20 @@ export default defineConfig({
         items: [
           { text: 'はじめに', link: '/' },
           { text: 'はじめかた', link: '/getting-started' },
-          { text: 'ブローカーの用意', link: '/broker' },
           { text: '画面の使い方', link: '/screens' },
           { text: '鳴動中の画面', link: '/ringing' },
           { text: 'よくある質問', link: '/faq' },
         ],
       },
       {
-        text: '機器',
+        text: 'ブローカー',
+        items: [{ text: 'ブローカーの用意', link: '/broker' }],
+      },
+      {
+        text: 'アラームデバイス',
         items: [
-          { text: '機器のセットアップ', link: '/device-setup' },
-          { text: '機器の使い方', link: '/device' },
+          { text: 'アラームデバイスのセットアップ', link: '/device-setup' },
+          { text: 'アラームデバイスの使い方', link: '/device' },
         ],
       },
     ],

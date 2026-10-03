@@ -62,7 +62,7 @@ function toggleTheme() {
             <span>アラーム</span>
           </h1>
           <p class="hero__lead">
-            鳴り始めた機器は、ボタンでも電源でも止められません。登録した場所まで歩いていくことだけが、唯一の止め方です。手のひらサイズの機器とアプリだけで作れます。
+            鳴り始めた機器はボタンでも電源でも止められません。登録した場所まで歩いていくことだけが唯一の止め方です。手のひらサイズの機器とアプリだけで作れます。
           </p>
           <div class="hero__actions">
             <a class="button button--primary" :href="docsUrl">ドキュメントを見る</a>
@@ -124,8 +124,6 @@ function toggleTheme() {
         </li>
       </ol>
     </section>
-
-    <p class="footnote">※ 開発中のため、仕様は変わる場合があります。</p>
   </main>
 
   <footer class="footer">

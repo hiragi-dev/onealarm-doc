@@ -1,86 +1,73 @@
-# ブローカーの用意
+# @{title}
 
-アプリと機器をつなぐブローカーを、自分で1つ用意する手順です。HiveMQ Cloud の無料のプランを使います。アカウントを作ってから、アプリと機器に入れる接続情報が手元に揃うまでを説明します。
+@{p1}
 
-ブローカーは、アプリと機器の間で連絡を中継するサーバーです。アプリで作ったアラームはブローカーを通って機器に届き、機器の状態もブローカーを通ってアプリに戻ります。OneAlarm 側では共用のブローカーを用意していないので、利用者ごとに1つ作ります。
+@{p2}
 
-HiveMQ Cloud の無料のプランは、同時につなげる台数が100台まで、通信量が月10GBまでです。OneAlarm がつなぐのはアプリと機器の2台だけなので、この枠で足ります。
+@{p3}
 
-ここでの作業はパソコンでもスマートフォンでもできます。入力する項目が多いので、パソコンのほうが楽です。
+@{p4}
 
 <!-- 画面の写真は TODO.local.md の撮影リストを参照。撮れたらこの行のコメントを外す
-<BrowserShot src="/broker/hivemq-console.png" alt="HiveMQ Cloud のコンソール" />
+<BrowserShot src="/broker/hivemq-console.png" alt="@{t1.alt}" />
 -->
 
-## ① アカウントの作成 {#signup}
+## @{h1.h} {#signup}
 
-1. ブラウザで https://console.hivemq.cloud を開く
-2. 「Sign Up」からメールアドレスとパスワードを登録する。Google や GitHub のアカウントでも登録できます
-3. 届いたメールのリンクを開いて、メールアドレスを確認する
+@{h1.p1}
 
-支払い情報の入力は要りません。
+@{h1.p2}
 
-## ② クラスタの作成 {#cluster}
+## @{h2.h} {#cluster}
 
-クラスタは、自分専用のブローカーのことです。
+@{h2.p1}
 
-1. コンソールの「Clusters」を開き、新しいクラスタを作るボタンを押す
-2. プランの一覧から Serverless を選ぶ。これが無料のプランです
-3. 作成を押して、できあがるまで待つ
+@{h2.p2}
 
 <!--
-<BrowserShot src="/broker/hivemq-create-cluster.png" alt="プランの一覧から Serverless を選ぶ" />
+<BrowserShot src="/broker/hivemq-create-cluster.png" alt="@{h2.t1.alt}" />
 -->
 
-できあがるとクラスタの一覧に表示されます。「Manage Cluster」を押すと、そのクラスタの詳細画面が開きます。
+@{h2.p3}
 
-## ③ アドレスの確認 {#url}
+## @{h3.h} {#url}
 
-詳細画面の上のほうに、次の2つが出ています。
+@{h3.p1}
 
-- Cluster URL … `xxxxxxxx.s1.eu.hivemq.cloud` のような文字列です。これがブローカーのアドレスです
-- Port … 8883 です
+@{h3.p2}
 
 <!--
-<BrowserShot src="/broker/hivemq-cluster-details.png" alt="クラスタの詳細画面に出ている接続先" />
+<BrowserShot src="/broker/hivemq-cluster-details.png" alt="@{h3.t1.alt}" />
 -->
 
-機器にはこのアドレスをそのまま入れます。アプリには `wss://アドレス:8884/mqtt` の形にして入れます。8884 はブラウザからつなぐとき用の番号で、同じクラスタの別の入口です。
+@{h3.p3}
 
-## ④ 接続用のユーザーの作成 {#credentials}
+## @{h4.h} {#credentials}
 
-アドレスだけではつなげないので、つなぐためのユーザー名とパスワードを作ります。
+@{h4.p1}
 
-1. 詳細画面の「Access Management」タブを開く
-2. ユーザー名とパスワードを決めて入れる
-3. 権限は Publish and Subscribe にする。アプリも機器も、送る側と受け取る側の両方になるためです
-4. 追加のボタンを押す
+@{h4.p2}
 
 <!--
-<BrowserShot src="/broker/hivemq-access-management.png" alt="Access Management で接続用のユーザーを作る" />
+<BrowserShot src="/broker/hivemq-access-management.png" alt="@{h4.t1.alt}" />
 -->
 
-パスワードは作ったあとに見返せないので、決めたときに控えておいてください。分からなくなったときは、同じ画面でもう一度作り直します。
+@{h4.p3}
 
-アプリと機器には同じユーザー名とパスワードを入れます。別々に作っても動きますが、1組で足ります。
+@{h4.p4}
 
-## 入れる値の対応 {#values}
+## @{h5.h} {#values}
 
-ここまでで、アプリと機器に入れる値が揃います。
+@{h5.p1}
 
-- アプリの URL … `wss://` と ③の Cluster URL と `:8884/mqtt` をつなげたもの
-- 機器の MQTT Host … ③の Cluster URL をそのまま。`wss://` や番号は付けません
-- 機器の MQTT Port … 8883 のままです
-- ユーザー名とパスワード … ④で作ったもの。アプリと機器に同じ値を入れます
+@{h5.p2}
 
-機器への入れ方は[機器のセットアップ](/device-setup)、アプリへの入れ方は[はじめかた](/getting-started#connect)にあります。
+@{h5.p3}
 
-この4つが分かれば、ほかの人のブローカーにもつながります。アラームを作ったり止めたりできてしまうので、人に見せないでください。
+@{h5.p4}
 
-## うまくいかない場合 {#troubleshoot}
+## @{h6.h} {#troubleshoot}
 
-- 機器が MQTT:-- のまま … MQTT Host にアドレス以外のものが入っていないか、MQTT Port が 8883 かを確認します
-- アプリが「ブローカーに接続していません」のまま … URL が `wss://` で始まり、末尾が `:8884/mqtt` になっているかを確認します
-- どちらも Not authorized と出る … ④のユーザー名とパスワードが合っていません。作り直して入れ直します
+@{h6.p1}
 
-HiveMQ の画面の文言や配置は、時期によって変わることがあります。ここに書いた名前のボタンが見つからないときは、同じ役割のものを探してください。
+@{h6.p2}

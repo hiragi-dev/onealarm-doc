@@ -8,10 +8,14 @@
     "lp:build": "vite build --config site/vite.config.ts",
     "lp:preview": "vite preview --config site/vite.config.ts --port 4173",
     "docs:dev": "vitepress dev docs --port 5174",
-    "docs:build": "vitepress build docs",
+    "docs:build": "node scripts/verify-lock.mjs && vitepress build docs",
     "docs:preview": "vitepress preview docs --port 4174",
     "build": "npm run lp:build && npm run docs:build",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "text:lock": "node scripts/lock.mjs",
+    "text:unlock": "node scripts/lock.mjs --unlock",
+    "text:status": "node scripts/lock.mjs --status",
+    "text:verify": "node scripts/verify-lock.mjs"
   },
   "dependencies": {
     "vue": "^3.5.43"

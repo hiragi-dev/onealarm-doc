@@ -5,7 +5,7 @@ import puppeteer from 'puppeteer-core'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const BASE = process.env.BASE ?? 'http://localhost:5173'
+const BASE = process.env.BASE ?? 'https://localhost:5180'
 const OUT = process.env.OUT ?? path.resolve(import.meta.dirname, '../docs/public/screenshots')
 const SECTION = process.env.SECTION ?? 'all'
 fs.mkdirSync(OUT, { recursive: true })
@@ -13,6 +13,8 @@ fs.mkdirSync(OUT, { recursive: true })
 const browser = await puppeteer.launch({
   executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless: true,
+  // dev サーバーは自己署名の証明書で HTTPS を話すので、その警告は無視する
+  acceptInsecureCerts: true,
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--hide-scrollbars'],
 })
 const page = await browser.newPage()
@@ -58,9 +60,24 @@ async function shot(name) {
   console.log('saved', file)
 }
 
+/** 最初の1回だけ。デモの接続はページを読み直すと切れるので、以降は nav() を使う */
 async function goto(p) {
   await page.goto(BASE + p, { waitUntil: 'networkidle0' })
   await sleep(1200)
+}
+
+/** 下部ナビでタブを移る。ページは読み直さない */
+async function nav(label) {
+  const ok = await page.evaluate((label) => {
+    const link = [...document.querySelectorAll('nav a')].find(
+      (a) => (a.textContent ?? '').trim() === label,
+    )
+    if (!link) return false
+    link.click()
+    return true
+  }, label)
+  if (!ok) throw new Error(`tab not found: ${label}`)
+  await sleep(1000)
 }
 
 /** テキストで要素を探してクリックする */
@@ -89,20 +106,58 @@ async function waitMap(ms = 4000) {
   await sleep(ms)
 }
 
+/** ラベルの付いたスイッチを入れる */
+async function toggleOn(label) {
+  const ok = await page.evaluate((label) => {
+    const row = [...document.querySelectorAll('label, div')].find(
+      (e) => (e.textContent ?? '').trim().startsWith(label),
+    )
+    const sw = row?.querySelector('[role="switch"]')
+    if (!sw || sw.getAttribute('aria-checked') === 'true') return !!sw
+    sw.click()
+    return true
+  }, label)
+  if (!ok) throw new Error(`switch not found: ${label}`)
+  await sleep(900)
+}
+
+/**
+ * 実機もブローカーも無しで画面を撮るため、開発ツールからデモのデバイスに繋ぐ。
+ * 繋がるとダミーのアラームと停止方法が入った状態になる。
+ */
+async function connectDemo() {
+  await page.goto(BASE + '/settings', { waitUntil: 'networkidle0' })
+  await sleep(1200)
+  await clickText('button', '開発ツール')
+  await sleep(600)
+  await toggleOn('デモのデバイスに繋ぐ')
+  await sleep(1200)
+}
+
+await connectDemo()
+
 if (SECTION === 'all' || SECTION === 'main') {
 // ---- アラーム一覧
-await goto('/')
+await nav('アラーム')
 await shot('alarm-list')
 
 // ---- 新規ウィザード
 await clickAria('アラームを追加')
 await sleep(800)
+// 既定は「今の5分後」で中途半端な時刻になる。実際の使い方に近い 7:00 を入れてから撮る
+await page.evaluate(() => {
+  const input = document.querySelector('input[type="time"]')
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+  setter.call(input, '07:00')
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+})
+await sleep(500)
 await shot('alarm-wizard-time')
 await clickText('button', '次へ')
 await shot('alarm-wizard-days')
 await clickText('button', '次へ')
 await sleep(400)
-await clickText('button', '会社')
+await clickText('button', 'コンビニ')
 await waitMap()
 await shot('alarm-wizard-stop-method')
 await clickText('button', '次へ')
@@ -115,15 +170,15 @@ await clickAria('閉じる').catch(async () => {
 })
 await sleep(600)
 
-// ---- 編集ページ（22:00 のアラーム: 歩行検知を有効にする地点あり）
-await clickText('[role="button"]', '22:00')
+// ---- 編集ページ（平日 7:00 のアラーム: 歩行検知を有効にする地点あり）
+await clickText('[role="button"]', '7:00')
 await waitMap()
 await shot('alarm-edit')
 await clickAria('一覧に戻る')
 await sleep(600)
 
 // ---- 停止方法
-await goto('/stop')
+await nav('停止')
 await waitMap(6000)
 await shot('stop-methods')
 
@@ -143,14 +198,14 @@ await clickText('button', 'キャンセル')
 await sleep(600)
 
 // 一覧の行をタップ → 閲覧ダイアログ
-await clickText('button', '最寄り駅')
+await clickText('button', '集合ポスト')
 await waitMap()
 await shot('stop-method-view')
 await page.keyboard.press('Escape')
 await sleep(600)
 
 // ---- 設定
-await goto('/settings')
+await nav('設定')
 await shot('settings')
 
 }
@@ -159,10 +214,8 @@ if (SECTION === 'all' || SECTION === 'ringing') {
 // ---- 鳴動画面（開発ツールから鳴らす）
 // 再読み込みするとメモリ上のデモ状態が消えて鳴動が止まるので、以降はページ遷移しない。
 // 鳴動画面は全画面テイクオーバーなので、どのタブにいても同じ見え方になる
-await goto('/settings')
-await clickText('button', '開発ツール')
-await sleep(600)
-await clickText('button', '6:30')
+await connectDemo()
+await clickText('button', '8:30')
 await waitMap(5000)
 await shot('ringing')
 await clickText('button', '歩行中にする')
@@ -175,10 +228,10 @@ await clickText('button', '強制停止')
 // エッジの応答待ちを模した遅延の後に鳴動が終わる。ボタンが戻るまで待つ
 for (let i = 0; i < 20; i++) {
   await sleep(1000)
-  const ok = await page.evaluate(() => [...document.querySelectorAll('button')].some((b) => (b.textContent ?? '').includes('22:00')))
+  const ok = await page.evaluate(() => [...document.querySelectorAll('button')].some((b) => (b.textContent ?? '').includes('7:00')))
   if (ok) break
 }
-await clickText('button', '22:00')
+await clickText('button', '7:00')
 await waitMap(5000)
 await shot('ringing-locked')
 }

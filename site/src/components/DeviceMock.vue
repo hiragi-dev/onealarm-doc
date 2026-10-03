@@ -27,9 +27,9 @@ defineProps<{
               <span class="device__paused">PAUSED</span>
             </template>
             <template v-else>
-              <span class="device__time">{{ state === 'stopped' ? '6:31' : '6:30' }}</span>
+              <span class="device__time">{{ state === 'stopped' ? '7:01' : '7:00' }}</span>
               <span class="device__meta">WiFi:OK MQTT:OK</span>
-              <span class="device__meta device__meta--dim">alarms:1</span>
+              <span class="device__meta device__meta--dim">alarms:2</span>
             </template>
           </div>
         </Transition>

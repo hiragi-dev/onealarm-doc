@@ -26,11 +26,44 @@
 
 ## ドキュメントを編集する
 
-本文はすべて `docs/` 直下の Markdown。触るのはこの7ファイル。
+文章は `text/` 直下のテキストファイル、ページの組み立ては `docs/` 直下の Markdown に分かれている。
+`docs/*.md` の `@{キー}` が、同じ名前の `text/*.txt` の文章に置き換わる。
+置き換えはビルドと dev サーバーの両方で走るので、`text/*.txt` を直せば表示もそのまま変わる。
+
+```
+text/faq.txt   --- h2.p1
+               値を入れ直すと直ることがほとんどです。
+
+docs/faq.md    @{h2.p1}
+```
+
+文章を直すときは `text/*.txt` のほうを直す。`docs/*.md` を触るのは、見出しの追加・並べ替え・
+画像やコンポーネントの差し替えといった組み立てを変えるとき。新しい文章を足すときは、
+`text/*.txt` にブロックを足して `docs/*.md` から `@{キー}` で呼ぶ。
+
+### 文章を確定する
+
+手直しが済んだページはロックして、以降 AI に書き換えさせない。
+
+| コマンド | 内容 |
+| --- | --- |
+| `npm run text:status` | ページごとのロック状態の一覧 |
+| `npm run text:lock -- faq` | `text/faq.txt` の文章を確定する |
+| `npm run text:unlock -- faq` | 確定を外す |
+| `npm run text:verify` | 確定した文章が変わっていないかを確かめる |
+
+ロックすると `text/locks.json` にその時点のハッシュが入る。Claude Code の hook が
+ロック済みファイルへの編集を拒否し、`npm run text:verify` が後からの食い違いを見つける。
+`npm run docs:build` は照合に通らないとビルドしない。解除は著者の操作で、AI からは実行できない。
+
+### ページの組み立て
+
+`docs/` 直下の Markdown。触るのはこの8ファイル。
 
 | ファイル | 内容 |
 | --- | --- |
 | `docs/index.md` | ドキュメントの入口 |
+| `docs/broker.md` | ブローカーの用意（HiveMQ Cloud の設定） |
 | `docs/getting-started.md` | はじめかた（機器の準備からアラーム作成まで） |
 | `docs/screens.md` | 3タブの説明（アラーム / 停止 / 設定） |
 | `docs/ringing.md` | 鳴動中の画面 |
