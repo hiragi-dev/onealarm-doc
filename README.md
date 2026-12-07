@@ -80,6 +80,12 @@ docs/faq.md    @{h2.p1}
 機器（M5StickS3）の写真は `docs/public/device/` に置き、`<DeviceShot src="/device/xxx.png" alt="説明" />`
 で貼る（背景を抜いた画像を影付きで表示する。実体は `docs/.vitepress/theme/DeviceShot.vue`）。
 
+機器の画面は `docs/public/device/screen/` に置き、`<ScreenShot src="/device/screen/xxx.png" alt="説明" />`
+で貼る（黒い縁を付けて表示する。実体は `docs/.vitepress/theme/ScreenShot.vue`）。
+画像は onealarm-fw のシミュレーターで撮る。`./sim/build/onealarm_sim --shots <出力先>` が
+240x135 の BMP を書き出すので、2倍に拡大して PNG にする。拡大は補間なしにして文字をぼかさない。
+機器の画面の表示を変えたら、ここの画像と LP の `site/src/components/DeviceMock.vue` も合わせて直す。
+
 `public/` の中身はビルド時にルート直下へ展開されるため、パスに `public` を含めない。
 
 他のページからリンクする見出しには `## つながらない {#connection}` のように ASCII の ID を付ける。

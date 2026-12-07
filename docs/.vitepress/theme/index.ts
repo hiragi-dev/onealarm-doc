@@ -4,6 +4,7 @@ import DefaultTheme from 'vitepress/theme'
 import PhoneShot from './PhoneShot.vue'
 import DeviceShot from './DeviceShot.vue'
 import BrowserShot from './BrowserShot.vue'
+import ScreenShot from './ScreenShot.vue'
 import Capability from './Capability.vue'
 import './custom.css'
 
@@ -33,6 +34,9 @@ export default {
     app.component('DeviceShot', DeviceShot)
     // パソコンのブラウザの画面は <BrowserShot src="/broker/xxx.png" alt="..." /> で貼る
     app.component('BrowserShot', BrowserShot)
+    // 機器の画面は <ScreenShot src="/device/screen/xxx.png" alt="..." /> で貼る。
+    // 画像は onealarm-fw のシミュレーターで撮ったもの
+    app.component('ScreenShot', ScreenShot)
     // できることの説明は <Capability title="..." desc="..." src="..." alt="..." /> で並べる
     app.component('Capability', Capability)
   },

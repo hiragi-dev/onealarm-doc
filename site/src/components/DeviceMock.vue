@@ -1,5 +1,7 @@
 <script setup lang="ts">
-defineProps<{
+import { computed } from 'vue'
+
+const props = defineProps<{
   /** idle=待機 / ringing=鳴動中 / paused=一時停止 / stopped=停止後 */
   state: 'idle' | 'ringing' | 'paused' | 'stopped'
   /** 給電ケーブルが挿さっているか */
@@ -7,6 +9,16 @@ defineProps<{
   /** 電源ボタンを押したときなどに本体を揺らす */
   shake?: boolean
 }>()
+
+/*
+ * 画面の中身は実機（onealarm-fw の main/src/ui/ui.c）の通常画面に合わせる。
+ * 実機は横長の画面だが、ここでは縦に置いた本体に収まるよう要素を縦に積んでいる。
+ * 色も ui.c の C_OK、C_RING、C_PAUSE と同じ値を使う。
+ * アプリの一覧と同じく 7:00 と 8:30 の2件を持っている想定で、
+ * 7:00 が鳴った後の次の予定は 8:30 になる。
+ */
+const time = computed(() => (props.state === 'stopped' ? '07:01' : '07:00'))
+const next = computed(() => (props.state === 'idle' ? 'Mon 07:00' : 'Mon 08:30'))
 </script>
 
 <template>
@@ -17,22 +29,28 @@ defineProps<{
 
     <div class="device__body">
       <div class="device__screen">
-        <Transition name="screen" mode="out-in">
-          <div :key="state" class="device__screen-inner">
-            <template v-if="state === 'ringing'">
-              <span class="device__ringing">RINGING</span>
-              <span class="device__wave" />
-            </template>
-            <template v-else-if="state === 'paused'">
-              <span class="device__paused">PAUSED</span>
-            </template>
-            <template v-else>
-              <span class="device__time">{{ state === 'stopped' ? '7:01' : '7:00' }}</span>
-              <span class="device__meta">WiFi:OK MQTT:OK</span>
-              <span class="device__meta device__meta--dim">alarms:2</span>
-            </template>
-          </div>
-        </Transition>
+        <div class="device__status">
+          <span class="device__link">
+            <svg class="device__icon" viewBox="0 0 16 12" aria-hidden="true">
+              <path d="M1 4.2a10 10 0 0 1 14 0" />
+              <path d="M3.6 6.8a6.3 6.3 0 0 1 8.8 0" />
+              <path d="M6.1 9.3a2.7 2.7 0 0 1 3.8 0" />
+            </svg>
+            MQTT
+          </span>
+          <span class="device__count">
+            <svg class="device__icon device__icon--bell" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M6 1.2a3.4 3.4 0 0 0-3.4 3.4v2.6L1.4 8.8h9.2L9.4 7.2V4.6A3.4 3.4 0 0 0 6 1.2zM4.6 9.8a1.4 1.4 0 0 0 2.8 0z" />
+            </svg>
+            2
+          </span>
+        </div>
+        <span class="device__time">{{ time }}</span>
+        <span class="device__next"><span class="device__next-label">NEXT</span>{{ next }}</span>
+        <!-- 実機と同じく、帯はフェードさせずにすぐ切り替える -->
+        <span v-if="state === 'ringing'" class="device__band device__band--ringing">RINGING</span>
+        <span v-else-if="state === 'paused'" class="device__band device__band--paused">PAUSED</span>
+        <span v-else class="device__hint">hold B: setup</span>
       </div>
       <span class="device__button" />
       <span class="device__port" />
@@ -118,87 +136,116 @@ defineProps<{
 .device__screen {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3.1cqw;
+  align-items: stretch;
   width: 100%;
   flex: 1;
-  padding: 7.8cqw;
   border-radius: 9.4cqw;
-  background: #05070a;
+  background: #000;
   overflow: hidden;
-  text-align: center;
+  font-family: 'Montserrat', var(--font-mono);
+  color: #fff;
   /* 状態が変わっても急に切り替わらないようにする */
   transition: background-color 0.4s ease;
 }
 
+/* 鳴動中は実機と同じく背景全体が赤くなる */
 .device.is-ringing .device__screen {
-  background: #3a0b08;
+  background: #d70015;
 }
 
-.device.is-paused .device__screen {
-  background: #241c07;
-}
-
-.device__paused {
-  font-family: var(--font-mono);
-  font-size: 11.7cqw;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: #f5b041;
-  animation: device-blink 1.6s ease-in-out infinite;
-}
-
-.device__screen-inner {
+.device__status {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 3.1cqw;
-}
-
-/* 画面の中身のフェード */
-.screen-enter-active,
-.screen-leave-active {
-  transition: opacity 0.22s ease;
-}
-
-.screen-enter-from,
-.screen-leave-to {
-  opacity: 0;
-}
-
-.device__time {
-  font-family: var(--font-mono);
-  font-size: 17.2cqw;
-  color: #eef0f3;
+  justify-content: space-between;
+  padding: 7cqw 6.3cqw 0;
+  font-size: 6.3cqw;
+  font-weight: 600;
   line-height: 1;
 }
 
-.device__meta {
-  font-family: var(--font-mono);
-  font-size: 6.3cqw;
-  color: #7fd08a;
+.device__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2cqw;
+  color: #34c759;
 }
 
-.device__meta--dim {
-  color: #9aa3af;
+.device__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.6cqw;
+  color: #8a8a8a;
 }
 
-.device__ringing {
-  font-family: var(--font-mono);
-  font-size: 12.5cqw;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: #ff6a5e;
-  animation: device-blink 1s steps(2, start) infinite;
+.device__icon {
+  width: 8.6cqw;
+  height: 6.5cqw;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
 }
 
-.device__wave {
-  width: 31cqw;
-  height: 1.6cqw;
-  margin-top: 3.1cqw;
-  background: rgba(255, 106, 94, 0.5);
-  animation: device-pulse 1s ease-in-out infinite;
+.device__icon--bell {
+  width: 6.3cqw;
+  height: 6.3cqw;
+  fill: currentColor;
+  stroke: none;
+}
+
+.device__time {
+  margin-top: auto;
+  font-size: 23cqw;
+  font-weight: 500;
+  line-height: 1;
+  text-align: center;
+  letter-spacing: -0.02em;
+}
+
+.device__next {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2.4cqw;
+  margin-top: 4.7cqw;
+  font-size: 7cqw;
+  font-weight: 500;
+}
+
+.device__next-label {
+  font-size: 4.7cqw;
+  color: #8a8a8a;
+}
+
+.device.is-ringing .device__next-label,
+.device.is-ringing .device__count {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.device__hint,
+.device__band {
+  margin-top: auto;
+  padding: 3.9cqw 0;
+  font-size: 5.5cqw;
+  font-weight: 600;
+  text-align: center;
+  letter-spacing: 0.04em;
+}
+
+.device__hint {
+  color: #8a8a8a;
+  font-weight: 500;
+}
+
+/* 実機の下の帯。鳴動中は黒地に白、一時停止中はオレンジ地に黒 */
+.device__band--ringing {
+  background: #000;
+  color: #fff;
+}
+
+.device__band--paused {
+  background: #ff9f0a;
+  color: #000;
 }
 
 .device__button {
@@ -275,24 +322,6 @@ defineProps<{
   animation: device-shake 0.45s ease;
 }
 
-@keyframes device-blink {
-  50% {
-    opacity: 0.25;
-  }
-}
-
-@keyframes device-pulse {
-  0%,
-  100% {
-    transform: scaleX(0.6);
-    opacity: 0.4;
-  }
-  50% {
-    transform: scaleX(1);
-    opacity: 1;
-  }
-}
-
 @keyframes device-ripple {
   0% {
     transform: scale(0.45);
@@ -340,8 +369,6 @@ defineProps<{
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .device__ringing,
-  .device__wave,
   .device__ripples span,
   .device.is-ringing .device__body,
   .device.is-shaking {

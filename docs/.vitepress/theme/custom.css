@@ -167,6 +167,29 @@
 }
 
 /*
+ * 機器の画面。onealarm-fw のシミュレーターで撮った 480x270 の画像に、
+ * 本体の黒い縁を付けて置く。ScreenShot.vue から使う。
+ */
+.screen-shot {
+  margin: 1.5rem auto;
+  width: 100%;
+  max-width: 320px;
+  padding: 10px;
+  background: #18181b;
+  /* ダークテーマでは背景と縁の色が近いので、境目に線を引く */
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 14px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+
+.screen-shot img {
+  display: block;
+  width: 100%;
+  margin: 0;
+  border-radius: 4px;
+}
+
+/*
  * パソコンのブラウザで撮ったスクリーンショット。
  * 枠と角丸だけ付けて本文幅いっぱいに置く。BrowserShot.vue から使う。
  */
